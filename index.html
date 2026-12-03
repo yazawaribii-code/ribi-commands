@@ -454,6 +454,23 @@
         }
         .btn-del:hover { background: var(--dark-pink); border-color: var(--dark-pink); color: white; }
 
+        /* ===== 隱藏功能 ===== */
+        .category-section.is-hidden { opacity: .45; }
+        .category-section.is-hidden .category-title { background: #C9A7B2; box-shadow: none; }
+        .cmd-card.is-hidden { opacity: .45; border-style: dashed; }
+        .hidden-tag { font-size: .72rem; background: rgba(255,255,255,.35); padding: 1px 8px; border-radius: 99px; }
+        .editor-sub { font-size: .85rem; color: var(--dark-pink); font-weight: 700; margin: 0 0 8px; }
+        .cat-toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+        .cat-toggle {
+            font-size: .85rem; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+            border: 1.5px solid var(--primary-pink); background: #fff; color: var(--card-text); transition: .2s;
+        }
+        .cat-toggle.off { background: #F3E9EC; border-style: dashed; border-color: #D9BEC7; color: #B79AA4; text-decoration: line-through; }
+        .editor-item.is-hidden { opacity: .55; }
+        .editor-item-btns { display: flex; gap: 6px; flex-shrink: 0; }
+        .btn-hide { border-color: var(--line-pink); }
+        .btn-hide:hover { background: var(--mid-pink); border-color: var(--mid-pink); }
+
         .btn-copy-html {
             width: 100%;
             margin-top: 18px;
@@ -469,6 +486,21 @@
             transition: transform .2s, box-shadow .2s;
         }
         .btn-copy-html:hover { transform: translateY(-2px); }
+        .btn-download-html {
+            width: 100%; margin-top: 10px; padding: 11px;
+            font-family: var(--round-font); font-size: .92rem; font-weight: 700;
+            border-radius: 999px; cursor: pointer;
+            background: #fff; color: var(--dark-pink); border: 1.5px solid var(--primary-pink);
+            transition: transform .2s, background .2s;
+        }
+        .btn-download-html:hover { transform: translateY(-2px); background: #FFF0F4; }
+        .src-picker {
+            display: none; margin-top: 16px; padding: 14px; border-radius: 16px;
+            background: #FFF0F4; text-align: center; font-size: .85rem; line-height: 1.7;
+        }
+        .src-picker p { margin: 0 0 10px; }
+        .src-picker label { display: inline-block; }
+        .src-picker.show { display: block; }
 
         .copy-hint {
             font-size: 0.75rem;
@@ -623,10 +655,23 @@
 
     <hr class="editor-divider">
 
+    <p class="editor-sub">區塊顯示（點一下切換顯示／隱藏）</p>
+    <div class="cat-toggles" id="cat-toggles"></div>
+
+    <hr class="editor-divider">
+
+    <p class="editor-sub">單一指令</p>
     <div class="editor-list" id="editor-list"></div>
 
+    <!-- 直接打開本機檔案時，瀏覽器不讓網頁自己讀檔，要請你手動選一次 -->
+    <div class="src-picker" id="src-picker">
+        <p>偵測到是直接打開電腦裡的檔案～<br>請選一次你電腦裡的 <b>index.html</b>，魔法書才能幫你存檔喔！</p>
+        <label class="btn-add">選擇 index.html<input type="file" accept=".html,text/html" hidden onchange="pickSource(this)"></label>
+    </div>
+
     <button class="btn-copy-html" onclick="copyHTML()">複製更新後的 HTML</button>
-    <p class="copy-hint">複製 → 打開 index.html → 全選 → 貼上 → 存檔 → 上傳 GitHub</p>
+    <button class="btn-download-html" onclick="downloadHTML()">或直接下載 index.html</button>
+    <p class="copy-hint">複製 → 打開 index.html → 全選 → 貼上 → 存檔 → 上傳 GitHub<br>（用下載的話：直接把下載的 index.html 上傳 GitHub 就好）</p>
 </div>
 
 <footer class="site-footer">
@@ -730,40 +775,56 @@
         ]
 };
 
+    /* 被隱藏的區塊／指令（資料還在，只是不顯示；在編輯模式可以再打開） */
+    const hidden = {
+        "cats": [
+                "⭐ 釣魚遊戲"
+        ],
+        "cmds": {}
+};
+
+    const editMode = location.search.includes('edit');
+    const isCatHidden = cat => hidden.cats.includes(cat);
+    const isCmdHidden = (cat, cmd) => (hidden.cmds[cat] || []).includes(cmd);
+
     const cleanName = n => n.replace(/^[^\w\u4e00-\u9fff]+/u, '').trim();   // 畫面上不顯示分類名稱前面的符號
     const mainContainer = document.getElementById('main-container');
     const searchInput = document.getElementById('search');
     const toast = document.getElementById('toast');
 
     /* ── 網址判斷：有 ?edit 才顯示編輯區 ── */
-    if (location.search.includes('edit')) {
+    if (editMode) {
         document.getElementById('editor-section').style.display = 'block';
         initEditor();
+        loadSource();
     }
 
     /* ── 主頁渲染 ── */
     function render(filter = "") {
         mainContainer.innerHTML = "";
         for (const [catName, cmdList] of Object.entries(categories)) {
+            const catHidden = isCatHidden(catName);
+            if (catHidden && !editMode) continue;          // 一般模式：整個區塊不顯示
             const filtered = cmdList.filter(cmd =>
+                (editMode || !isCmdHidden(catName, cmd)) && (
                 cmd.toLowerCase().includes(filter.toLowerCase()) ||
-                catName.toLowerCase().includes(filter.toLowerCase())
+                catName.toLowerCase().includes(filter.toLowerCase()))
             );
             if (!filtered.length) continue;
 
             const section = document.createElement('div');
-            section.className = 'category-section';
+            section.className = 'category-section' + (catHidden ? ' is-hidden' : '');
 
             const title = document.createElement('div');
             title.className = 'category-title';
-            title.innerHTML = `${cleanName(catName)} <small>${filtered.length}</small>`;
+            title.innerHTML = `${cleanName(catName)} <small>${filtered.length}</small>` + (catHidden ? ' <span class="hidden-tag">已隱藏</span>' : '');
             section.appendChild(title);
 
             const grid = document.createElement('div');
             grid.className = 'command-grid';
             filtered.forEach(cmd => {
                 const card = document.createElement('div');
-                card.className = 'cmd-card';
+                card.className = 'cmd-card' + (isCmdHidden(catName, cmd) ? ' is-hidden' : '');
                 card.onclick = e => { if (!dragMoved) copyText(`!${cmd}`, card, e); };
                 card.innerHTML = `<span>!${cmd}</span>`;
                 grid.appendChild(card);
@@ -842,16 +903,53 @@
         renderEditorList();
     }
 
+    function renderCatToggles() {
+        const box = document.getElementById('cat-toggles');
+        box.innerHTML = '';
+        for (const cat of Object.keys(categories)) {
+            const b = document.createElement('button');
+            const off = isCatHidden(cat);
+            b.className = 'cat-toggle' + (off ? ' off' : '');
+            b.textContent = (off ? '🙈 ' : '👀 ') + cleanName(cat);
+            b.onclick = () => toggleCat(cat);
+            box.appendChild(b);
+        }
+    }
+
+    function toggleCat(cat) {
+        const i = hidden.cats.indexOf(cat);
+        if (i === -1) hidden.cats.push(cat); else hidden.cats.splice(i, 1);
+        render(searchInput.value);
+        renderEditorList();
+        showToast(i === -1 ? `已隱藏「${cleanName(cat)}」區塊` : `已顯示「${cleanName(cat)}」區塊`);
+    }
+
+    function toggleCmd(cat, idx) {
+        const cmd = categories[cat][idx];
+        const arr = hidden.cmds[cat] || (hidden.cmds[cat] = []);
+        const i = arr.indexOf(cmd);
+        if (i === -1) arr.push(cmd); else arr.splice(i, 1);
+        if (!arr.length) delete hidden.cmds[cat];
+        render(searchInput.value);
+        renderEditorList();
+        showToast(i === -1 ? `已隱藏 !${cmd}` : `已顯示 !${cmd}`);
+    }
+
     function renderEditorList() {
+        renderCatToggles();
         const list = document.getElementById('editor-list');
         list.innerHTML = '';
         for (const [cat, cmds] of Object.entries(categories)) {
             cmds.forEach((cmd, idx) => {
+                const off = isCmdHidden(cat, cmd);
                 const item = document.createElement('div');
-                item.className = 'editor-item';
+                item.className = 'editor-item' + (off || isCatHidden(cat) ? ' is-hidden' : '');
                 item.innerHTML = `
                     <span class="editor-item-label"><small>${cleanName(cat)}</small>!${cmd}</span>
-                    <button class="btn-del" onclick="editorDelete('${cat}',${idx})">刪除</button>
+                    <span class="editor-item-btns">
+                        <button class="btn-del btn-hide" onclick="toggleCmd('${cat}',${idx})">${off ? '顯示' : '隱藏'}</button>
+                        <button class="btn-del" onclick="editorDelete('${cat}',${idx})">刪除</button>
+                    </span>
                 `;
                 list.appendChild(item);
             });
@@ -875,34 +973,105 @@
         const cmd = categories[cat][idx];
         if (!confirm(`確定要刪除 !${cmd} 嗎？`)) return;
         categories[cat].splice(idx, 1);
+        if (hidden.cmds[cat]) {
+            hidden.cmds[cat] = hidden.cmds[cat].filter(c => c !== cmd);
+            if (!hidden.cmds[cat].length) delete hidden.cmds[cat];
+        }
         render();
         renderEditorList();
         showToast(`已刪除 !${cmd}`);
     }
 
-    async function copyHTML() {
-        try {
-            /* 用 fetch 抓原始檔案文字，不用 DOM，所以不會帶入編輯區顯示狀態 */
-            const res = await fetch(location.pathname + location.search);
-            let src = await res.text();
+    /* ── 存檔：開編輯模式時先把原始檔讀好，按按鈕時就能馬上複製 ── */
+    let srcCache = null;
 
-            /* 把 categories 換成目前編輯後的版本 */
-            const catJSON = JSON.stringify(categories, null, 8);
-            const marker = 'const categories = ';
-            const start = src.indexOf(marker);
-            let depth = 0, end = -1;
-            for (let i = start + marker.length; i < src.length; i++) {
-                if (src[i] === '{') depth++;
-                if (src[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
-            }
-            if (start === -1 || end === -1) { showToast('找不到資料，請重新整理再試'); return; }
+    function loadSource() {
+        fetch(location.href.split('#')[0], { cache: 'no-store' })
+            .then(r => { if (!r.ok) throw 0; return r.text(); })
+            .then(t => { if (!t.includes('const categories = ')) throw 0; srcCache = t; })
+            .catch(() => document.getElementById('src-picker').classList.add('show'));
+    }
 
-            const newHTML = src.slice(0, start) + marker + catJSON + src.slice(end);
-            await navigator.clipboard.writeText(newHTML);
-            showToast('複製成功！貼回 index.html 再上傳就好～');
-        } catch (e) {
-            showToast('複製失敗，請確認是用電腦瀏覽器開啟檔案');
+    function pickSource(input) {
+        const file = input.files[0];
+        if (!file) return;
+        file.text().then(t => {
+            if (!t.includes('const categories = ')) { showToast('這好像不是魔法書的 index.html 耶～'); return; }
+            srcCache = t;
+            document.getElementById('src-picker').classList.remove('show');
+            showToast('讀取成功！現在可以存檔囉～');
+        });
+        input.value = '';
+    }
+
+    function buildHTML() {
+        if (!srcCache) {
+            document.getElementById('src-picker').classList.add('show');
+            showToast('請先選擇 index.html 檔案喔～');
+            return null;
         }
+        const replaceObj = (text, marker, obj) => {
+            const start = text.indexOf(marker);
+            if (start === -1) return null;
+            let depth = 0, end = -1;
+            for (let i = start + marker.length; i < text.length; i++) {
+                if (text[i] === '{') depth++;
+                if (text[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+            }
+            if (end === -1) return null;
+            return text.slice(0, start) + marker + JSON.stringify(obj, null, 8) + text.slice(end);
+        };
+        let html = replaceObj(srcCache, 'const categories = ', categories);
+        if (!html) { showToast('找不到資料，請重新整理再試'); return null; }
+        if (html.includes('const hidden = ')) {
+            html = replaceObj(html, 'const hidden = ', hidden);
+        } else {
+            showToast('原始檔是舊版本，請先上傳新版 index.html 喔');
+            return null;
+        }
+        return html;
+    }
+
+    function legacyCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+        return ok;
+    }
+
+    function copyHTML() {
+        const html = buildHTML();
+        if (!html) return;
+        const success = () => showToast('複製成功！貼回 index.html 再上傳就好～');
+        const fallback = () => {
+            if (legacyCopy(html)) success();
+            else { saveFile(html); showToast('複製不了，幫你改成下載檔案囉～'); }
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(html).then(success, fallback);
+        } else {
+            fallback();
+        }
+    }
+
+    function saveFile(html) {
+        const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url; a.download = 'index.html';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadHTML() {
+        const html = buildHTML();
+        if (!html) return;
+        saveFile(html);
+        showToast('已下載 index.html！直接上傳 GitHub 就好～');
     }
 
     function showToast(msg) {
