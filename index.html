@@ -42,15 +42,15 @@
         .bg-fixed {
             position: fixed;
             top: 0; left: 0;
-            width: 100%; height: 100vh;
-            height: calc(100vh + 160px);
+            width: 100%; height: calc(100vh + 200px);
+            height: calc(100lvh + 200px);
             background:
                 radial-gradient(60vmax 45vmax at 8% 6%, rgba(255,196,221,.85), transparent 62%),
                 radial-gradient(55vmax 45vmax at 95% 12%, rgba(255,221,230,.8), transparent 60%),
                 radial-gradient(50vmax 40vmax at 85% 88%, rgba(255,200,220,.7), transparent 62%),
                 linear-gradient(160deg, var(--page-1) 0%, var(--page-2) 55%, var(--page-3) 100%);
-            background-attachment: fixed;
             z-index: -2;
+            transform: translateZ(0);
         }
 
         /* ---------- 夢幻泡泡 + 星星愛心飄浮背景 ---------- */
@@ -67,13 +67,15 @@
             background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(255,255,255,.05) 65%);
             opacity: .5;
             animation: drift 16s ease-in-out infinite;
+            will-change: transform;
         }
         .charm {
             position: absolute;
             color: #fff;
             opacity: .55;
             animation: drift 12s ease-in-out infinite;
-            filter: drop-shadow(0 0 6px rgba(255,255,255,.5));
+            text-shadow: 0 0 6px rgba(255,255,255,.6);
+            will-change: transform;
         }
         @keyframes drift {
             0%, 100% { transform: translateY(0) rotate(0deg); }
@@ -85,9 +87,12 @@
         }
 
         button, input, select, textarea { font-family: inherit; }
+        html { background-color: #FFE3EC; -webkit-tap-highlight-color: transparent; }
+        a, button, .cmd-card { -webkit-tap-highlight-color: transparent; }
+        .cmd-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; outline: none; }
         body {
             font-family: var(--round-font);
-            background-color: #FFEFF5;
+            background-color: transparent;
             color: var(--card-text);
             margin: 0; padding: 52px 10px 20px;
             display: flex; flex-direction: column; align-items: center;
@@ -120,6 +125,10 @@
             filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1.5px 1px rgba(255,150,180,.45));
             animation: titleShine 6s ease-in-out infinite;
         }
+        @media (hover: none) {
+            h1 { animation: none; background-position: 50% 0; }
+            .cmd-card:hover { transform: none; background: rgba(255,255,255,.82); border-color: var(--line-pink); box-shadow: 0 2px 8px -4px rgba(232,90,127,.25); }
+        }
         @keyframes titleShine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
 
         /* 官網同款旋轉魔法陣：放在搜尋框右邊 */
@@ -131,6 +140,7 @@
             color: rgba(255, 168, 190, .28);
             pointer-events: none; z-index: -1;
             animation: spinSlow 28s linear infinite;
+            will-change: transform;
         }
         @keyframes spinSlow { to { transform: rotate(360deg); } }
         @keyframes spin { to { transform: rotate(360deg); } }
@@ -257,7 +267,7 @@
             flex: 0 0 auto;
             min-width: 0;
             white-space: nowrap;
-            background: rgba(255, 255, 255, 0.72);
+            background: rgba(255, 255, 255, 0.82);
             border-radius: 999px;
             padding: 10px 20px;
             text-align: center; 
@@ -267,8 +277,6 @@
             scroll-snap-align: start;
             transition: transform .15s ease, border-color .2s, box-shadow .2s, background .2s;
             position: relative;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
         }
 
         .cmd-card:hover { border-color: var(--mid-pink); transform: translateY(-2px); box-shadow: 0 8px 16px -8px rgba(232,90,127,.55); background: #fff; }
