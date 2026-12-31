@@ -64,6 +64,16 @@
             transform: translateZ(0);
         }
 
+        /* ---------- 頁面右側滑桿（跟整理連結網站同款） ---------- */
+        html::-webkit-scrollbar { width: 10px; }
+        html::-webkit-scrollbar-track { background: #fff0f4; }
+        html::-webkit-scrollbar-thumb { background: #ffa8be; border: 2px solid #fff0f4; border-radius: 99px; }
+        html::-webkit-scrollbar-thumb:hover, html::-webkit-scrollbar-thumb:active { background-color: #ff7aa0; }   /* 滑鼠移上去、按住時 */
+        /* Firefox */
+        @supports not selector(::-webkit-scrollbar) {
+            html { scrollbar-width: thin; scrollbar-color: #ffa8be #fff0f4; }
+        }
+
         /* ---------- 夢幻泡泡 + 星星愛心飄浮背景 ---------- */
         .bubble-field {
             position: fixed;
